@@ -204,9 +204,7 @@ USE shopsphere_db;
 -- but have not been sold through a valid order.
 --
 -- Cancelled orders should not count as sales.
---
--- My Categories table does not have a status column.
--- So I am treating the existing categories as active.
+-- Inactive categories should not appear in this report.
 
 
 SELECT
@@ -243,6 +241,8 @@ WHERE NOT EXISTS (
       AND o.OrderStatus <> 'Cancelled'
 
 )
+
+AND c.CategoryStatus = 'Active'
 
 -- One product may be available in several warehouses.
 -- So I am adding the available quantities together.
@@ -1090,3 +1090,608 @@ JOIN Customers c
 ORDER BY
     c.CustomerID,
     ss.StreakStartMonth;
+
+
+USE shopsphere_db;
+
+
+-- QUESTION 11: INVENTORY RISK ANALYSIS
+
+
+-- I am checking stock against sales in the latest 30-day period.
+-- Accepted returns in that same period are subtracted from sold units.
+--
+-- I calculate stock, sales and returns separately first. This keeps
+-- warehouse rows from multiplying the order and return totals.
+
+WITH
+
+reporting_date AS (
+
+    SELECT MAX(OrderDate) AS LatestOrderDate
+    FROM Orders
+
+),
+
+stock_by_product AS (
+
+    SELECT
+        ProductID,
+        SUM(AvailableQuantity) AS AvailableStock
+    FROM Inventory
+    GROUP BY ProductID
+
+),
+
+units_sold_in_period AS (
+
+    SELECT
+        oi.ProductID,
+        SUM(oi.Quantity) AS UnitsSold
+    FROM OrderItems oi
+    JOIN Orders o
+        ON oi.OrderID = o.OrderID
+    CROSS JOIN reporting_date rd
+    WHERE o.OrderStatus <> 'Cancelled'
+      AND o.OrderDate BETWEEN
+          DATE_SUB(rd.LatestOrderDate, INTERVAL 29 DAY)
+          AND rd.LatestOrderDate
+    GROUP BY oi.ProductID
+
+),
+
+accepted_returns_in_period AS (
+
+    SELECT
+        oi.ProductID,
+        SUM(rt.ReturnedQuantity) AS UnitsReturned
+    FROM Returns rt
+    JOIN OrderItems oi
+        ON rt.OrderItemID = oi.OrderItemID
+    JOIN Orders o
+        ON oi.OrderID = o.OrderID
+    CROSS JOIN reporting_date rd
+    WHERE rt.ReturnStatus = 'Accepted'
+      AND o.OrderStatus <> 'Cancelled'
+      AND rt.ReturnDate BETWEEN
+          DATE_SUB(rd.LatestOrderDate, INTERVAL 29 DAY)
+          AND rd.LatestOrderDate
+    GROUP BY oi.ProductID
+
+),
+
+product_totals AS (
+
+    SELECT
+        p.ProductID,
+        p.ProductName,
+        COALESCE(sbp.AvailableStock, 0) AS AvailableStock,
+        COALESCE(us.UnitsSold, 0)
+            - COALESCE(ar.UnitsReturned, 0) AS NetUnitsSold
+    FROM Products p
+    LEFT JOIN stock_by_product sbp
+        ON p.ProductID = sbp.ProductID
+    LEFT JOIN units_sold_in_period us
+        ON p.ProductID = us.ProductID
+    LEFT JOIN accepted_returns_in_period ar
+        ON p.ProductID = ar.ProductID
+
+),
+
+daily_sales AS (
+
+    SELECT
+        ProductID,
+        ProductName,
+        AvailableStock,
+        NetUnitsSold,
+        CASE
+            WHEN NetUnitsSold > 0 THEN NetUnitsSold / 30.0
+            ELSE 0
+        END AS AverageDailySales
+    FROM product_totals
+
+)
+
+SELECT
+    ProductID,
+    ProductName,
+    AvailableStock,
+    NetUnitsSold,
+    ROUND(AverageDailySales, 2) AS AverageDailySales,
+    CASE
+        WHEN NetUnitsSold > 0
+            THEN ROUND(AvailableStock / AverageDailySales, 2)
+        ELSE NULL
+    END AS EstimatedDaysRemaining,
+    CASE
+        WHEN NetUnitsSold <= 0 THEN 'No Sales'
+        WHEN AvailableStock = 0 THEN 'Critical'
+        WHEN AvailableStock / AverageDailySales < 7 THEN 'Critical'
+        WHEN AvailableStock / AverageDailySales < 15 THEN 'Warning'
+        ELSE 'Healthy'
+    END AS RiskCategory
+FROM daily_sales
+ORDER BY ProductID;
+
+
+USE shopsphere_db;
+
+
+-- QUESTION 12: REVENUE GROWTH AND DECLINE
+
+
+-- I am reporting every calendar month between the first and last
+-- order dates, even when a month has no payment or refund activity.
+-- Payments and completed refunds are counted in their own event month.
+
+WITH RECURSIVE
+
+order_date_bounds AS (
+
+    SELECT
+        MIN(OrderDate) AS FirstOrderDate,
+        MAX(OrderDate) AS LastOrderDate
+    FROM Orders
+
+),
+
+payment_events AS (
+
+    SELECT
+        CAST(DATE_FORMAT(p.PaymentDate, '%Y-%m-01') AS DATE) AS EventMonth,
+        SUM(p.Amount) AS EventAmount
+    FROM Payments p
+    JOIN Orders o
+        ON p.OrderID = o.OrderID
+    WHERE p.PaymentStatus = 'Success'
+      AND o.OrderStatus <> 'Cancelled'
+    GROUP BY CAST(DATE_FORMAT(p.PaymentDate, '%Y-%m-01') AS DATE)
+
+),
+
+refund_events AS (
+
+    SELECT
+        CAST(DATE_FORMAT(rf.RefundDate, '%Y-%m-01') AS DATE) AS EventMonth,
+        -SUM(rf.Amount) AS EventAmount
+    FROM Refunds rf
+    JOIN Returns rt
+        ON rf.ReturnID = rt.ReturnID
+    JOIN OrderItems oi
+        ON rt.OrderItemID = oi.OrderItemID
+    JOIN Orders o
+        ON oi.OrderID = o.OrderID
+    WHERE rf.RefundStatus = 'Completed'
+      AND o.OrderStatus <> 'Cancelled'
+    GROUP BY CAST(DATE_FORMAT(rf.RefundDate, '%Y-%m-01') AS DATE)
+
+),
+
+all_revenue_events AS (
+
+    SELECT EventMonth, EventAmount FROM payment_events
+    UNION ALL
+    SELECT EventMonth, EventAmount FROM refund_events
+
+),
+
+calendar_months AS (
+
+    SELECT
+        CAST(DATE_FORMAT(FirstOrderDate, '%Y-%m-01') AS DATE) AS RevenueMonth,
+        CAST(DATE_FORMAT(LastOrderDate, '%Y-%m-01') AS DATE) AS LastMonth
+    FROM order_date_bounds
+    WHERE FirstOrderDate IS NOT NULL
+
+    UNION ALL
+
+    SELECT
+        DATE_ADD(RevenueMonth, INTERVAL 1 MONTH),
+        LastMonth
+    FROM calendar_months
+    WHERE RevenueMonth < LastMonth
+
+),
+
+monthly_revenue AS (
+
+    SELECT
+        cm.RevenueMonth,
+        COALESCE(SUM(event_rows.EventAmount), 0) AS NetRevenue
+    FROM calendar_months cm
+    LEFT JOIN all_revenue_events event_rows
+        ON cm.RevenueMonth = event_rows.EventMonth
+    GROUP BY cm.RevenueMonth
+
+),
+
+revenue_with_previous_month AS (
+
+    SELECT
+        RevenueMonth,
+        NetRevenue,
+        LAG(NetRevenue) OVER (ORDER BY RevenueMonth) AS PreviousMonthRevenue
+    FROM monthly_revenue
+
+),
+
+revenue_metrics AS (
+
+    SELECT
+        RevenueMonth,
+        NetRevenue,
+        PreviousMonthRevenue,
+        SUM(NetRevenue) OVER (
+            ORDER BY RevenueMonth
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS CumulativeRevenue,
+        RANK() OVER (ORDER BY NetRevenue DESC) AS RevenueRank
+    FROM revenue_with_previous_month
+
+)
+
+SELECT
+    RevenueMonth,
+    ROUND(NetRevenue, 2) AS NetRevenue,
+    ROUND(PreviousMonthRevenue, 2) AS PreviousMonthRevenue,
+    CASE
+        WHEN PreviousMonthRevenue IS NULL OR PreviousMonthRevenue = 0
+            THEN NULL
+        ELSE ROUND(
+            (NetRevenue - PreviousMonthRevenue)
+            / PreviousMonthRevenue * 100,
+            2
+        )
+    END AS GrowthPercentage,
+    ROUND(CumulativeRevenue, 2) AS CumulativeRevenue,
+    RevenueRank
+FROM revenue_metrics
+ORDER BY RevenueMonth;
+
+
+USE shopsphere_db;
+
+
+-- QUESTION 13: CUSTOMER PURCHASE SUMMARY VIEW
+
+
+-- I summarize orders, payments and refunds separately before joining.
+-- That way, multiple payments cannot multiply the order count or refunds.
+-- Customers with no qualifying orders still appear with zero totals.
+
+CREATE OR REPLACE VIEW vw_customer_purchase_summary AS
+
+SELECT
+    c.CustomerID,
+    c.CustomerName,
+    COALESCE(order_totals.QualifyingOrderCount, 0) AS QualifyingOrderCount,
+    COALESCE(payment_totals.SuccessfulPayments, 0) AS SuccessfulPayments,
+    COALESCE(refund_totals.CompletedRefunds, 0) AS CompletedRefunds,
+    COALESCE(payment_totals.SuccessfulPayments, 0)
+        - COALESCE(refund_totals.CompletedRefunds, 0) AS NetSpending,
+    order_totals.MostRecentQualifyingOrderDate
+FROM Customers c
+LEFT JOIN (
+    SELECT
+        CustomerID,
+        COUNT(*) AS QualifyingOrderCount,
+        MAX(OrderDate) AS MostRecentQualifyingOrderDate
+    FROM Orders
+    WHERE OrderStatus <> 'Cancelled'
+    GROUP BY CustomerID
+) order_totals
+    ON c.CustomerID = order_totals.CustomerID
+LEFT JOIN (
+    SELECT
+        o.CustomerID,
+        SUM(p.Amount) AS SuccessfulPayments
+    FROM Orders o
+    JOIN Payments p
+        ON o.OrderID = p.OrderID
+    WHERE o.OrderStatus <> 'Cancelled'
+      AND p.PaymentStatus = 'Success'
+    GROUP BY o.CustomerID
+) payment_totals
+    ON c.CustomerID = payment_totals.CustomerID
+LEFT JOIN (
+    SELECT
+        o.CustomerID,
+        SUM(rf.Amount) AS CompletedRefunds
+    FROM Orders o
+    JOIN OrderItems oi
+        ON o.OrderID = oi.OrderID
+    JOIN Returns rt
+        ON oi.OrderItemID = rt.OrderItemID
+    JOIN Refunds rf
+        ON rt.ReturnID = rf.ReturnID
+    WHERE o.OrderStatus <> 'Cancelled'
+      AND rf.RefundStatus = 'Completed'
+    GROUP BY o.CustomerID
+) refund_totals
+    ON c.CustomerID = refund_totals.CustomerID;
+
+
+-- I am showing the ten customers with the highest net spending.
+
+SELECT
+    CustomerID,
+    CustomerName,
+    QualifyingOrderCount,
+    SuccessfulPayments,
+    CompletedRefunds,
+    NetSpending,
+    MostRecentQualifyingOrderDate
+FROM vw_customer_purchase_summary
+ORDER BY NetSpending DESC, CustomerID
+LIMIT 10;
+
+
+USE shopsphere_db;
+
+
+-- QUESTION 14: QUERY PERFORMANCE OPTIMIZATION
+
+
+-- First I check the query plan before adding my index.
+-- On a small sample, MySQL may still choose a table scan because
+-- reading the whole table is cheap at this size.
+
+EXPLAIN
+SELECT
+    o.CustomerID,
+    COUNT(*) AS TotalOrders
+FROM Orders o
+WHERE o.OrderDate >= '2025-01-01'
+GROUP BY o.CustomerID;
+
+
+-- The date comes first because it is the filter. CustomerID is also
+-- in the index, so MySQL can read both needed columns from the index.
+
+CREATE INDEX idx_orders_orderdate_customer
+    ON Orders (OrderDate, CustomerID);
+
+
+-- I run the same plan again to compare access type, selected key
+-- and estimated rows with the plan shown before the index.
+
+EXPLAIN
+SELECT
+    o.CustomerID,
+    COUNT(*) AS TotalOrders
+FROM Orders o
+WHERE o.OrderDate >= '2025-01-01'
+GROUP BY o.CustomerID;
+
+
+USE shopsphere_db;
+
+
+-- QUESTION 15: PRODUCT PRICE REVISION
+
+
+-- I start at Electronics and follow its child categories so
+-- products in deeper Electronics subcategories are included too.
+-- A small revision record lets me safely run this price change again.
+
+WITH RECURSIVE
+
+electronics_categories AS (
+
+    SELECT CategoryID
+    FROM Categories
+    WHERE CategoryName = 'Electronics'
+
+    UNION ALL
+
+    SELECT child.CategoryID
+    FROM Categories child
+    JOIN electronics_categories parent
+        ON child.ParentCategoryID = parent.CategoryID
+
+),
+
+latest_order_date AS (
+
+    SELECT MAX(OrderDate) AS LatestOrderDate
+    FROM Orders
+
+),
+
+eligible_products AS (
+
+    SELECT
+        p.ProductID,
+        p.ProductName,
+        p.Price AS CurrentPrice
+    FROM Products p
+    JOIN electronics_categories ec
+        ON p.CategoryID = ec.CategoryID
+    CROSS JOIN latest_order_date lod
+    WHERE p.ProductStatus = 'Active'
+      AND EXISTS (
+          SELECT 1
+          FROM OrderItems oi
+          JOIN Orders o
+              ON oi.OrderID = o.OrderID
+          WHERE oi.ProductID = p.ProductID
+            AND o.OrderStatus <> 'Cancelled'
+            AND o.OrderDate >= DATE_SUB(
+                lod.LatestOrderDate,
+                INTERVAL 90 DAY
+            )
+            AND o.OrderDate <= lod.LatestOrderDate
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM PriceRevisions pr
+          WHERE pr.ProductID = p.ProductID
+            AND pr.RevisionCode = 'electronics_8pct_latest90d'
+      )
+
+)
+
+SELECT
+    ProductID,
+    ProductName,
+    CurrentPrice
+FROM eligible_products
+ORDER BY ProductID;
+
+
+-- I save each original and new price before changing the catalogue.
+-- If I run this insert again, the primary key keeps the same product
+-- from being recorded a second time for this revision.
+
+WITH RECURSIVE
+
+electronics_categories AS (
+
+    SELECT CategoryID
+    FROM Categories
+    WHERE CategoryName = 'Electronics'
+
+    UNION ALL
+
+    SELECT child.CategoryID
+    FROM Categories child
+    JOIN electronics_categories parent
+        ON child.ParentCategoryID = parent.CategoryID
+
+),
+
+latest_order_date AS (
+
+    SELECT MAX(OrderDate) AS LatestOrderDate
+    FROM Orders
+
+)
+
+INSERT INTO PriceRevisions (
+    ProductID,
+    RevisionCode,
+    RevisedOn,
+    OriginalPrice,
+    RevisedPrice
+)
+SELECT
+    p.ProductID,
+    'electronics_8pct_latest90d',
+    CURRENT_DATE,
+    p.Price,
+    ROUND(p.Price * 1.08, 2)
+FROM Products p
+JOIN electronics_categories ec
+    ON p.CategoryID = ec.CategoryID
+CROSS JOIN latest_order_date lod
+WHERE p.ProductStatus = 'Active'
+  AND EXISTS (
+      SELECT 1
+      FROM OrderItems oi
+      JOIN Orders o
+          ON oi.OrderID = o.OrderID
+      WHERE oi.ProductID = p.ProductID
+        AND o.OrderStatus <> 'Cancelled'
+        AND o.OrderDate >= DATE_SUB(lod.LatestOrderDate, INTERVAL 90 DAY)
+        AND o.OrderDate <= lod.LatestOrderDate
+  )
+  AND NOT EXISTS (
+      SELECT 1
+      FROM PriceRevisions pr
+      WHERE pr.ProductID = p.ProductID
+        AND pr.RevisionCode = 'electronics_8pct_latest90d'
+  );
+
+
+-- I only apply a saved revision when the catalogue still has its
+-- recorded original price. A second run therefore does not add 8% again.
+
+UPDATE Products p
+JOIN PriceRevisions pr
+    ON p.ProductID = pr.ProductID
+SET p.Price = pr.RevisedPrice
+WHERE pr.RevisionCode = 'electronics_8pct_latest90d'
+  AND p.Price = pr.OriginalPrice;
+
+
+USE shopsphere_db;
+
+
+-- QUESTION 16: DATA INTEGRITY INVESTIGATION
+
+
+-- (a) I am finding order lines priced more than 50% above today's price.
+-- This is a flag to review, not proof that the old price was wrong.
+
+SELECT
+    oi.OrderItemID,
+    oi.OrderID,
+    oi.ProductID,
+    oi.UnitSellingPrice AS HistoricalSellingPrice,
+    p.Price AS CurrentCatalogPrice
+FROM OrderItems oi
+JOIN Products p
+    ON oi.ProductID = p.ProductID
+WHERE oi.UnitSellingPrice > p.Price * 1.50
+ORDER BY oi.OrderItemID;
+
+
+-- (b) I am finding orders that have no successful payment at all.
+
+SELECT
+    o.OrderID,
+    o.CustomerID,
+    o.OrderDate,
+    o.OrderStatus
+FROM Orders o
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Payments p
+    WHERE p.OrderID = o.OrderID
+      AND p.PaymentStatus = 'Success'
+)
+ORDER BY o.OrderID;
+
+
+-- (c) I add accepted return quantities per order line and compare
+-- that total with the number of units originally purchased.
+
+SELECT
+    oi.OrderItemID,
+    oi.OrderID,
+    oi.ProductID,
+    oi.Quantity AS PurchasedQuantity,
+    SUM(rt.ReturnedQuantity) AS AcceptedReturnedQuantity
+FROM OrderItems oi
+JOIN Returns rt
+    ON oi.OrderItemID = rt.OrderItemID
+WHERE rt.ReturnStatus = 'Accepted'
+GROUP BY
+    oi.OrderItemID,
+    oi.OrderID,
+    oi.ProductID,
+    oi.Quantity
+HAVING SUM(rt.ReturnedQuantity) > oi.Quantity
+ORDER BY oi.OrderItemID;
+
+
+-- (d) I return products that have inventory records and are below
+-- the reorder level in every warehouse where they are stocked.
+
+SELECT
+    p.ProductID,
+    p.ProductName
+FROM Products p
+WHERE EXISTS (
+    SELECT 1
+    FROM Inventory i
+    WHERE i.ProductID = p.ProductID
+)
+AND NOT EXISTS (
+    SELECT 1
+    FROM Inventory i
+    WHERE i.ProductID = p.ProductID
+      AND i.AvailableQuantity >= i.ReorderLevel
+)
+ORDER BY p.ProductID;
