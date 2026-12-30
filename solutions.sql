@@ -1544,6 +1544,13 @@ ORDER BY ProductID;
 -- If I run this insert again, the primary key keeps the same product
 -- from being recorded a second time for this revision.
 
+INSERT INTO PriceRevisions (
+    ProductID,
+    RevisionCode,
+    RevisedOn,
+    OriginalPrice,
+    RevisedPrice
+)
 WITH RECURSIVE
 
 electronics_categories AS (
@@ -1568,13 +1575,6 @@ latest_order_date AS (
 
 )
 
-INSERT INTO PriceRevisions (
-    ProductID,
-    RevisionCode,
-    RevisedOn,
-    OriginalPrice,
-    RevisedPrice
-)
 SELECT
     p.ProductID,
     'electronics_8pct_latest90d',
