@@ -393,8 +393,7 @@ hardcoded query output in the SQL files. The attached run reports the older
 loaded-data counts (120 orders, 280 items and 151 payments); the checked-in
 generator now produces 122, 282 and 153 respectively.
 
-<details>
-<summary>Earlier diagnostics supplied from MySQL (120-order dataset)</summary>
+### Earlier Diagnostics Supplied From MySQL (120-Order Dataset)
 
 ### Commands Used
 
@@ -652,8 +651,6 @@ The user-supplied transcript also includes a product catalog sample for IDs
 12,000; Phone Rs. 25,000; Charger Rs. 900; Earbuds Rs. 2,200; Speaker Rs.
 3,500; Tablet Rs. 18,000; Webcam Rs. 2,400). All ten are Active.
 
-</details>
-
 ## Executed Assignment Results: Q5-Q16
 
 I also loaded the latest checked-in `schema.sql` and `data.sql` into an
@@ -663,8 +660,7 @@ seed has 122 orders, 282 order items and 153 payments. The earlier transcript
 above came from a database loaded before the two equal-spending sample orders
 were added, so its counts and some query totals differ.
 
-<details>
-<summary>Full query results from the current seed (122 orders)</summary>
+### Full Query Results From the Current Seed (122 Orders)
 
 ### Q5 Output
 
@@ -915,8 +911,6 @@ OrderID | CustomerID | OrderDate  | OrderStatus
 ProductID | ProductName
 14        | Power Bank
 ```
-
-</details>
 
 ## Assumptions
 
