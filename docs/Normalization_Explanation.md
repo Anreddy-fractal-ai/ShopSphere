@@ -328,3 +328,102 @@ I have not guessed that mapping.
 The final Inventory table represents product availability
 across warehouses. It does not claim to record which
 warehouse fulfilled each historical order.
+
+
+# Assignment Notes
+
+## Q1: Relationships and Keys
+
+- `Customers.CustomerID`, `Categories.CategoryID`, `Products.ProductID`,
+	`Warehouses.WarehouseID`, `Orders.OrderID`, `OrderItems.OrderItemID`,
+	`Payments.PaymentID`, `Returns.ReturnID` and `Refunds.RefundID` identify rows.
+- `Orders.CustomerID` connects each order to one customer. One customer can
+	have many orders.
+- `OrderItems` connects orders and products. One order can contain many
+	products, and one product can appear in many orders.
+- `Inventory` connects products and warehouses. Its two-column primary key
+	prevents the same product/warehouse pair from being entered twice.
+- `Categories.ParentCategoryID` connects a subcategory to its parent category.
+- Payments belong to orders, returns belong to order items, and refunds belong
+	to returns. Each of these relationships can have multiple child records.
+- `Products.CategoryID` uses `ON DELETE RESTRICT`, so a category that is still
+	used by a product cannot be silently removed.
+
+## Q3 and Q4: Implementation and Sample Data
+
+I use `DECIMAL` for money, foreign keys for relationships, and checks for
+nonnegative money, inventory, and warehouse capacity. Customer email and
+category name are unique. A category status was added so Q6 can really exclude
+inactive categories instead of pretending they are all active.
+
+The repeatable sample data contains 30 customers, 7 categories, 26 products,
+4 warehouses, 69 inventory rows, 122 orders, 282 order items, 153 payments,
+25 returns and 11 refunds. It includes customers without orders, a repeat buyer,
+products without sales, a cancelled order, split and failed payments, an
+accepted return, a completed refund, and two customers with equal spending.
+
+## Q5-Q16: How I Approached the Questions
+
+- **Q5:** I total successful payments and completed refunds by order first,
+	then combine them by customer. The average uses only customers with at least
+	one non-cancelled order.
+- **Q6:** I use `NOT EXISTS` to exclude products with any non-cancelled order,
+	add warehouse quantities, and require an active category.
+- **Q7:** I use the latest order date in the data as the reporting date. A
+	self-join checks for two separate valid orders within 60 days.
+- **Q8:** I calculate order value, accepted return value, refunds and payments
+	separately before joining the totals. A return is shown for information; it
+	is not treated as a refund.
+- **Q9:** I allocate each valid order's successful payments to its items using
+	each item's share of the original order value. Completed refunds reduce the
+	product they belong to. `RANK()` keeps ties and returns all rank-three ties.
+- **Q10:** I keep one row per customer per purchase month, then group adjacent
+	months. This also works across December and January.
+- **Q11:** I total stock, non-cancelled sales and accepted returns separately.
+	The 30-day window includes the reporting date and the previous 29 dates;
+	returns are counted by their return date. Zero or negative net units are
+	reported as `No Sales`; zero stock with positive sales is `Critical`.
+- **Q12:** I record successful payments and completed refunds in their event
+	months, create a calendar month series across the order-date range, and use
+	window functions for previous-month revenue, cumulative revenue and rank.
+	Growth is `NULL` when the previous month is zero.
+- **Q13:** The view aggregates qualifying orders, successful payments and
+	completed refunds separately before joining them to all customers. This
+	includes customers with no qualifying orders without multiplying totals.
+- **Q14:** The proposed covering index is
+	`(OrderDate, CustomerID)`: the date supports the range filter and the second
+	column is also needed by the query. The script runs `EXPLAIN` both before and
+	after creating the index.
+- **Q15:** I recursively collect Electronics and its descendants, select
+	active products sold in the latest 90 days, and save each original and new
+	price under a unique revision code. The update only changes a product while
+	its price still equals the recorded original price.
+- **Q16:** The four queries flag unusually high historical prices, orders with
+	no successful payment, excessive accepted returns, and products below their
+	reorder level in every warehouse where they are stocked. A flag is a reason
+	to investigate, not proof that the data is wrong.
+
+## Additional Assumptions
+
+1. A qualifying order is any order whose status is not `Cancelled`.
+2. Category status is `Active` or `Inactive`; sample categories use both values.
+3. Q11 attributes sales to the order date and returns to the return date.
+	 This makes the selected 30-day period consistent and explicit.
+4. Q9 uses original item values as weights when splitting an order's successful
+	 payments. If the full order has a zero original value, it has no allocatable
+	 payment share.
+5. Refunds are attributed to the product on the return's order item. Accepted
+	 returns alone do not reduce payment revenue.
+6. Q15's revision code represents this one named 8% campaign. A later separate
+	 campaign should use a different code.
+
+## Q14: EXPLAIN Notes
+
+The before-and-after `EXPLAIN` statements are in `solutions.sql`. Compare the
+access type, chosen key, estimated rows and `Extra` fields. On a large table,
+the date-first index can avoid reading rows outside the requested date range;
+including `CustomerID` can make the index cover the selected and grouped
+columns. The grouping can still require extra work, and an index may not help
+when the date filter matches most rows, the table is small, or the optimizer
+estimates that a table scan is cheaper. Record the actual plan from the target
+MySQL server because its estimates depend on table size and statistics.

@@ -83,6 +83,7 @@ digraph ShopSphere_ER_Diagram {
                 <TR><TD ALIGN="LEFT"><B>CategoryID</B></TD><TD>INT</TD><TD><FONT COLOR="#DC2626"><B>PK</B></FONT></TD></TR>
                 <TR><TD ALIGN="LEFT">CategoryName</TD><TD>VARCHAR(100)</TD><TD>UNIQUE</TD></TR>
                 <TR><TD ALIGN="LEFT">ParentCategoryID</TD><TD>INT</TD><TD><FONT COLOR="#059669"><B>FK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">CategoryStatus</TD><TD>ENUM</TD><TD></TD></TR>
 
             </TABLE>
         >
@@ -322,6 +323,8 @@ digraph ShopSphere_ER_Diagram {
                 <TR><TD ALIGN="LEFT"><B>ProductID</B></TD><TD>INT</TD><TD><B>PK, FK</B></TD></TR>
                 <TR><TD ALIGN="LEFT"><B>RevisionCode</B></TD><TD>VARCHAR(50)</TD><TD><B>PK</B></TD></TR>
                 <TR><TD ALIGN="LEFT">RevisedOn</TD><TD>DATE</TD><TD></TD></TR>
+                <TR><TD ALIGN="LEFT">OriginalPrice</TD><TD>DECIMAL(12,2)</TD><TD></TD></TR>
+                <TR><TD ALIGN="LEFT">RevisedPrice</TD><TD>DECIMAL(12,2)</TD><TD></TD></TR>
 
             </TABLE>
         >
