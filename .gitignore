@@ -1,0 +1,15 @@
+
+# Temporary Python files
+__pycache__/
+*.pyc
+
+# Local environment files
+.env
+.venv/
+
+# Temporary MySQL files
+*.sql.bak
+
+# Operating system files
+.DS_Store
+EOF
