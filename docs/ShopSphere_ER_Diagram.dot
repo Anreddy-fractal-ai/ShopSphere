@@ -1,0 +1,468 @@
+digraph ShopSphere_ER_Diagram {
+
+    graph [
+        label="SHOPSPHERE | E-COMMERCE DATABASE ER DIAGRAM\n",
+        labelloc=t,
+        fontsize=26,
+        fontname="Helvetica-Bold",
+        fontcolor="#17365D",
+        bgcolor="#F7F9FC",
+        pad=0.7,
+        nodesep=0.65,
+        ranksep=1.2,
+        splines=polyline,
+        overlap=false,
+        outputorder=edgesfirst
+    ];
+
+    node [
+        shape=plain,
+        fontname="Helvetica",
+        fontsize=11
+    ];
+
+    edge [
+        color="#64748B",
+        penwidth=1.7,
+        arrowsize=0.8,
+        fontname="Helvetica",
+        fontsize=10,
+        fontcolor="#334155"
+    ];
+
+    // =====================================================
+    // CUSTOMERS
+    // This table stores customer details.
+    // Example: Ram, Shanmukha, Sravani and Anusha.
+    // =====================================================
+
+    Customers [
+        label=<
+            <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"
+                   CELLPADDING="8" COLOR="#2563EB" BGCOLOR="white">
+
+                <TR>
+                    <TD COLSPAN="3" BGCOLOR="#2563EB">
+                        <FONT COLOR="white"><B>CUSTOMERS</B></FONT>
+                    </TD>
+                </TR>
+
+                <TR>
+                    <TD ALIGN="LEFT"><B>CustomerID</B></TD>
+                    <TD>INT</TD>
+                    <TD><FONT COLOR="#DC2626"><B>PK</B></FONT></TD>
+                </TR>
+
+                <TR><TD ALIGN="LEFT">CustomerName</TD><TD>VARCHAR(100)</TD><TD></TD></TR>
+                <TR><TD ALIGN="LEFT">Email</TD><TD>VARCHAR(150)</TD><TD>UNIQUE</TD></TR>
+                <TR><TD ALIGN="LEFT">RegistrationDate</TD><TD>DATE</TD><TD></TD></TR>
+                <TR><TD ALIGN="LEFT">City</TD><TD>VARCHAR(100)</TD><TD></TD></TR>
+
+            </TABLE>
+        >
+    ];
+
+
+    // =====================================================
+    // CATEGORIES
+    // Products are divided into different categories.
+    // A category can also have a parent category.
+    // =====================================================
+
+    Categories [
+        label=<
+            <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"
+                   CELLPADDING="8" COLOR="#7C3AED" BGCOLOR="white">
+
+                <TR>
+                    <TD COLSPAN="3" BGCOLOR="#7C3AED">
+                        <FONT COLOR="white"><B>CATEGORIES</B></FONT>
+                    </TD>
+                </TR>
+
+                <TR><TD ALIGN="LEFT"><B>CategoryID</B></TD><TD>INT</TD><TD><FONT COLOR="#DC2626"><B>PK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">CategoryName</TD><TD>VARCHAR(100)</TD><TD>UNIQUE</TD></TR>
+                <TR><TD ALIGN="LEFT">ParentCategoryID</TD><TD>INT</TD><TD><FONT COLOR="#059669"><B>FK</B></FONT></TD></TR>
+
+            </TABLE>
+        >
+    ];
+
+
+    // =====================================================
+    // PRODUCTS
+    // Stores the products sold by ShopSphere.
+    // =====================================================
+
+    Products [
+        label=<
+            <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"
+                   CELLPADDING="8" COLOR="#7C3AED" BGCOLOR="white">
+
+                <TR>
+                    <TD COLSPAN="3" BGCOLOR="#7C3AED">
+                        <FONT COLOR="white"><B>PRODUCTS</B></FONT>
+                    </TD>
+                </TR>
+
+                <TR><TD ALIGN="LEFT"><B>ProductID</B></TD><TD>INT</TD><TD><FONT COLOR="#DC2626"><B>PK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">ProductName</TD><TD>VARCHAR(150)</TD><TD></TD></TR>
+                <TR><TD ALIGN="LEFT">CategoryID</TD><TD>INT</TD><TD><FONT COLOR="#059669"><B>FK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">Price</TD><TD>DECIMAL(12,2)</TD><TD>CHECK</TD></TR>
+                <TR><TD ALIGN="LEFT">ProductStatus</TD><TD>ENUM</TD><TD></TD></TR>
+
+            </TABLE>
+        >
+    ];
+
+
+    // =====================================================
+    // WAREHOUSES
+    // Stores warehouse locations and capacities.
+    // =====================================================
+
+    Warehouses [
+        label=<
+            <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"
+                   CELLPADDING="8" COLOR="#0891B2" BGCOLOR="white">
+
+                <TR>
+                    <TD COLSPAN="3" BGCOLOR="#0891B2">
+                        <FONT COLOR="white"><B>WAREHOUSES</B></FONT>
+                    </TD>
+                </TR>
+
+                <TR><TD ALIGN="LEFT"><B>WarehouseID</B></TD><TD>INT</TD><TD><FONT COLOR="#DC2626"><B>PK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">Location</TD><TD>VARCHAR(100)</TD><TD></TD></TR>
+                <TR><TD ALIGN="LEFT">Capacity</TD><TD>INT</TD><TD>CHECK</TD></TR>
+
+            </TABLE>
+        >
+    ];
+
+
+    // =====================================================
+    // INVENTORY
+    // Connects products and warehouses.
+    // A product can be stored in multiple warehouses.
+    // =====================================================
+
+    Inventory [
+        label=<
+            <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"
+                   CELLPADDING="8" COLOR="#0891B2" BGCOLOR="white">
+
+                <TR>
+                    <TD COLSPAN="3" BGCOLOR="#0891B2">
+                        <FONT COLOR="white"><B>INVENTORY</B></FONT>
+                    </TD>
+                </TR>
+
+                <TR><TD ALIGN="LEFT"><B>ProductID</B></TD><TD>INT</TD><TD><B>PK, FK</B></TD></TR>
+                <TR><TD ALIGN="LEFT"><B>WarehouseID</B></TD><TD>INT</TD><TD><B>PK, FK</B></TD></TR>
+                <TR><TD ALIGN="LEFT">AvailableQuantity</TD><TD>INT</TD><TD>CHECK</TD></TR>
+                <TR><TD ALIGN="LEFT">ReorderLevel</TD><TD>INT</TD><TD>CHECK</TD></TR>
+
+            </TABLE>
+        >
+    ];
+
+
+    // =====================================================
+    // ORDERS
+    // One customer can place many orders.
+    // =====================================================
+
+    Orders [
+        label=<
+            <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"
+                   CELLPADDING="8" COLOR="#2563EB" BGCOLOR="white">
+
+                <TR>
+                    <TD COLSPAN="3" BGCOLOR="#2563EB">
+                        <FONT COLOR="white"><B>ORDERS</B></FONT>
+                    </TD>
+                </TR>
+
+                <TR><TD ALIGN="LEFT"><B>OrderID</B></TD><TD>INT</TD><TD><FONT COLOR="#DC2626"><B>PK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">CustomerID</TD><TD>INT</TD><TD><FONT COLOR="#059669"><B>FK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">OrderDate</TD><TD>DATE</TD><TD></TD></TR>
+                <TR><TD ALIGN="LEFT">OrderStatus</TD><TD>ENUM</TD><TD></TD></TR>
+
+            </TABLE>
+        >
+    ];
+
+
+    // =====================================================
+    // ORDER ITEMS
+    // Connects orders and products.
+    // Stores the original selling price.
+    // =====================================================
+
+    OrderItems [
+        label=<
+            <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"
+                   CELLPADDING="8" COLOR="#2563EB" BGCOLOR="white">
+
+                <TR>
+                    <TD COLSPAN="3" BGCOLOR="#2563EB">
+                        <FONT COLOR="white"><B>ORDER ITEMS</B></FONT>
+                    </TD>
+                </TR>
+
+                <TR><TD ALIGN="LEFT"><B>OrderItemID</B></TD><TD>INT</TD><TD><FONT COLOR="#DC2626"><B>PK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">OrderID</TD><TD>INT</TD><TD><FONT COLOR="#059669"><B>FK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">ProductID</TD><TD>INT</TD><TD><FONT COLOR="#059669"><B>FK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">Quantity</TD><TD>INT</TD><TD>CHECK</TD></TR>
+                <TR><TD ALIGN="LEFT">UnitSellingPrice</TD><TD>DECIMAL(12,2)</TD><TD>CHECK</TD></TR>
+
+            </TABLE>
+        >
+    ];
+
+
+    // =====================================================
+    // PAYMENTS
+    // One order can have multiple payments.
+    // =====================================================
+
+    Payments [
+        label=<
+            <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"
+                   CELLPADDING="8" COLOR="#16A34A" BGCOLOR="white">
+
+                <TR>
+                    <TD COLSPAN="3" BGCOLOR="#16A34A">
+                        <FONT COLOR="white"><B>PAYMENTS</B></FONT>
+                    </TD>
+                </TR>
+
+                <TR><TD ALIGN="LEFT"><B>PaymentID</B></TD><TD>INT</TD><TD><FONT COLOR="#DC2626"><B>PK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">OrderID</TD><TD>INT</TD><TD><FONT COLOR="#059669"><B>FK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">PaymentDate</TD><TD>DATE</TD><TD></TD></TR>
+                <TR><TD ALIGN="LEFT">Amount</TD><TD>DECIMAL(12,2)</TD><TD>CHECK</TD></TR>
+                <TR><TD ALIGN="LEFT">PaymentStatus</TD><TD>ENUM</TD><TD></TD></TR>
+
+            </TABLE>
+        >
+    ];
+
+
+    // =====================================================
+    // RETURNS
+    // One order item can have multiple returns.
+    // =====================================================
+
+    Returns [
+        label=<
+            <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"
+                   CELLPADDING="8" COLOR="#EA580C" BGCOLOR="white">
+
+                <TR>
+                    <TD COLSPAN="3" BGCOLOR="#EA580C">
+                        <FONT COLOR="white"><B>RETURNS</B></FONT>
+                    </TD>
+                </TR>
+
+                <TR><TD ALIGN="LEFT"><B>ReturnID</B></TD><TD>INT</TD><TD><FONT COLOR="#DC2626"><B>PK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">OrderItemID</TD><TD>INT</TD><TD><FONT COLOR="#059669"><B>FK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">ReturnedQuantity</TD><TD>INT</TD><TD>CHECK</TD></TR>
+                <TR><TD ALIGN="LEFT">ReturnDate</TD><TD>DATE</TD><TD></TD></TR>
+                <TR><TD ALIGN="LEFT">ReturnStatus</TD><TD>ENUM</TD><TD></TD></TR>
+
+            </TABLE>
+        >
+    ];
+
+
+    // =====================================================
+    // REFUNDS
+    // Every refund must be linked to a return.
+    // =====================================================
+
+    Refunds [
+        label=<
+            <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"
+                   CELLPADDING="8" COLOR="#EA580C" BGCOLOR="white">
+
+                <TR>
+                    <TD COLSPAN="3" BGCOLOR="#EA580C">
+                        <FONT COLOR="white"><B>REFUNDS</B></FONT>
+                    </TD>
+                </TR>
+
+                <TR><TD ALIGN="LEFT"><B>RefundID</B></TD><TD>INT</TD><TD><FONT COLOR="#DC2626"><B>PK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">ReturnID</TD><TD>INT</TD><TD><FONT COLOR="#059669"><B>FK</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">Amount</TD><TD>DECIMAL(12,2)</TD><TD>CHECK</TD></TR>
+                <TR><TD ALIGN="LEFT">RefundDate</TD><TD>DATE</TD><TD></TD></TR>
+                <TR><TD ALIGN="LEFT">RefundStatus</TD><TD>ENUM</TD><TD></TD></TR>
+
+            </TABLE>
+        >
+    ];
+
+
+    // =====================================================
+    // PRICE REVISIONS
+    // Helps prevent applying the same price increase twice.
+    // =====================================================
+
+    PriceRevisions [
+        label=<
+            <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"
+                   CELLPADDING="8" COLOR="#64748B" BGCOLOR="white">
+
+                <TR>
+                    <TD COLSPAN="3" BGCOLOR="#64748B">
+                        <FONT COLOR="white"><B>PRICE REVISIONS</B></FONT>
+                    </TD>
+                </TR>
+
+                <TR><TD ALIGN="LEFT"><B>ProductID</B></TD><TD>INT</TD><TD><B>PK, FK</B></TD></TR>
+                <TR><TD ALIGN="LEFT"><B>RevisionCode</B></TD><TD>VARCHAR(50)</TD><TD><B>PK</B></TD></TR>
+                <TR><TD ALIGN="LEFT">RevisedOn</TD><TD>DATE</TD><TD></TD></TR>
+
+            </TABLE>
+        >
+    ];
+
+
+    // =====================================================
+    // RELATIONSHIPS
+    //
+    // Arrow direction is from parent to child.
+    // 1 means one parent record.
+    // N means multiple child records.
+    // =====================================================
+
+    Customers -> Orders [
+        label="places",
+        taillabel="1",
+        headlabel="N"
+    ];
+
+    Orders -> OrderItems [
+        label="contains",
+        taillabel="1",
+        headlabel="N"
+    ];
+
+    Products -> OrderItems [
+        label="purchased as",
+        taillabel="1",
+        headlabel="N"
+    ];
+
+    Categories -> Products [
+        label="contains",
+        taillabel="1",
+        headlabel="N"
+    ];
+
+    Categories -> Categories [
+        label="parent / child",
+        taillabel="1",
+        headlabel="N",
+        color="#7C3AED"
+    ];
+
+    Products -> Inventory [
+        label="stocked in",
+        taillabel="1",
+        headlabel="N"
+    ];
+
+    Warehouses -> Inventory [
+        label="stores",
+        taillabel="1",
+        headlabel="N"
+    ];
+
+    Orders -> Payments [
+        label="paid through",
+        taillabel="1",
+        headlabel="N"
+    ];
+
+    OrderItems -> Returns [
+        label="may be returned",
+        taillabel="1",
+        headlabel="N"
+    ];
+
+    Returns -> Refunds [
+        label="may be refunded",
+        taillabel="1",
+        headlabel="N"
+    ];
+
+    Products -> PriceRevisions [
+        label="price history",
+        taillabel="1",
+        headlabel="N"
+    ];
+
+
+    // =====================================================
+    // LAYOUT GROUPING
+    // These settings keep related tables near each other.
+    // =====================================================
+
+    { rank=same; Customers; Categories; Warehouses; }
+
+    { rank=same; Orders; Products; Inventory; }
+
+    { rank=same; Payments; OrderItems; PriceRevisions; }
+
+    { rank=same; Returns; }
+
+    { rank=same; Refunds; }
+
+
+    // =====================================================
+    // LEGEND
+    // =====================================================
+
+    Legend [
+        label=<
+            <TABLE BORDER="1" CELLBORDER="0"
+                   CELLSPACING="0" CELLPADDING="8"
+                   COLOR="#CBD5E1" BGCOLOR="white">
+
+                <TR>
+                    <TD COLSPAN="2" BGCOLOR="#334155">
+                        <FONT COLOR="white"><B>DIAGRAM LEGEND</B></FONT>
+                    </TD>
+                </TR>
+
+                <TR>
+                    <TD><FONT COLOR="#DC2626"><B>PK</B></FONT></TD>
+                    <TD ALIGN="LEFT">Primary Key</TD>
+                </TR>
+
+                <TR>
+                    <TD><FONT COLOR="#059669"><B>FK</B></FONT></TD>
+                    <TD ALIGN="LEFT">Foreign Key</TD>
+                </TR>
+
+                <TR>
+                    <TD><B>PK, FK</B></TD>
+                    <TD ALIGN="LEFT">Both Primary and Foreign Key</TD>
+                </TR>
+
+                <TR>
+                    <TD><B>1:N</B></TD>
+                    <TD ALIGN="LEFT">One-to-Many Relationship</TD>
+                </TR>
+
+                <TR>
+                    <TD><B>CHECK</B></TD>
+                    <TD ALIGN="LEFT">Value Validation Constraint</TD>
+                </TR>
+
+            </TABLE>
+        >
+    ];
+
+}
