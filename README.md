@@ -1,12 +1,18 @@
-# ShopSphere - E-Commerce Database Management
+# ShopSphere E-Commerce Database
 
-## Project Overview
+MySQL 8.0+ database design, reproducible sample data, business-query solutions,
+and execution evidence for ShopSphere Retail Pvt. Ltd.
 
-This project designs a MySQL 8.0+ e-commerce database and answers the ShopSphere
-business questions with readable SQL. The comments use simple first-person
-explanations so I can follow why each step is needed.
+## Contents
 
-## Run the Project
+- [Quick Start](#quick-start)
+- [Data Model](#data-model)
+- [Assignment Solutions](#assignment-solutions)
+- [Execution Evidence](#execution-evidence)
+- [Assumptions](#assumptions)
+- [Project Files](#project-files)
+
+## Quick Start
 
 Use a MySQL account that can create a database. From this folder, run these
 commands in the VS Code terminal, entering the password only at the prompt:
@@ -24,11 +30,18 @@ Run it once after loading the sample data. Q14's standalone file also creates
 the index, so do not run that file after the combined solutions script unless
 the index has first been removed.
 
-The standalone answers are in `questions/`. The combined Q5-Q16 script is
-`solutions.sql`. The relationship diagram is `ER_Diagram.pdf`; normalization,
-assumptions and query reasoning are in `explanation.pdf`.
+The standalone SQL scripts are in `questions/`; `solutions.sql` runs Q5-Q16
+together. The scripts contain plain-language comments explaining the logic.
 
-## Assignment Answers
+## Data Model
+
+![ShopSphere entity relationship diagram](docs/ShopSphere_ER_Diagram.png)
+
+Download the [ER diagram PDF](ER_Diagram.pdf) or open its
+[Graphviz source](docs/ShopSphere_ER_Diagram.dot).
+
+<details>
+<summary>Brief answer overview for Q1-Q16</summary>
 
 ### Q1: Relational Design
 
@@ -157,8 +170,8 @@ supports the date range and the second supplies the selected/grouped value. The
 SQL runs `EXPLAIN` before and after the index; compare access type, selected key,
 estimated rows and `Extra`. The index may not help when the table is small, the
 date filter matches most rows, or the optimizer estimates a scan is cheaper.
-The actual plan depends on live table size and statistics, so I do not invent
-EXPLAIN values here.
+The actual plan depends on table size and statistics. The before/after plan
+captured from the isolated MySQL run is included in the execution results below.
 
 ### Q15: Product Price Revision
 
@@ -176,7 +189,9 @@ accepted return total exceeds purchased quantity, and (d) stocked products
 below reorder level in every warehouse that has them. These are investigation
 leads, not proof of an error.
 
-## Detailed Question Walkthrough
+</details>
+
+## Assignment Solutions
 
 ### Q1: Design Steps
 
@@ -328,8 +343,9 @@ The query needs rows at or after a date and groups them by customer. The
 the customer ID needed by the query. `EXPLAIN` is run once before and once
 after `CREATE INDEX`; compare `type`, `key`, `rows` and `Extra`. The index can
 lose when most rows match the date range, the table is small, or the cost of
-using the index is greater than scanning. No before/after plan was included in
-the pasted transcript, so I have not written fictional plan values.
+using the index is greater than scanning. On the included 122-order test data,
+the optimizer chose the existing customer foreign-key index before and after;
+the detailed plans are shown in Execution Evidence.
 
 ### Q15: Safe Price Change
 
@@ -354,7 +370,7 @@ the pasted transcript, so I have not written fictional plan values.
 	whose available quantity is at or above its reorder level. These queries
 	flag records for review; they do not prove an error.
 
-## Verified Command Output
+## Execution Evidence
 
 Running `python3 generate_data.py` produced:
 
@@ -376,6 +392,9 @@ was supplied from MySQL 8.0.32 on Ubuntu. It is kept as a transcript, not as
 hardcoded query output in the SQL files. The attached run reports the older
 loaded-data counts (120 orders, 280 items and 151 payments); the checked-in
 generator now produces 122, 282 and 153 respectively.
+
+<details>
+<summary>Earlier diagnostics supplied from MySQL (120-order dataset)</summary>
 
 ### Commands Used
 
@@ -633,6 +652,8 @@ The user-supplied transcript also includes a product catalog sample for IDs
 12,000; Phone Rs. 25,000; Charger Rs. 900; Earbuds Rs. 2,200; Speaker Rs.
 3,500; Tablet Rs. 18,000; Webcam Rs. 2,400). All ten are Active.
 
+</details>
+
 ## Executed Assignment Results: Q5-Q16
 
 I also loaded the latest checked-in `schema.sql` and `data.sql` into an
@@ -641,6 +662,9 @@ The following are the actual result rows captured from that run. This current
 seed has 122 orders, 282 order items and 153 payments. The earlier transcript
 above came from a database loaded before the two equal-spending sample orders
 were added, so its counts and some query totals differ.
+
+<details>
+<summary>Full query results from the current seed (122 orders)</summary>
 
 ### Q5 Output
 
@@ -892,7 +916,9 @@ ProductID | ProductName
 14        | Power Bank
 ```
 
-## Additional Assumptions
+</details>
+
+## Assumptions
 
 - A qualifying order has any status other than `Cancelled`.
 - Successful payments have status `Success`; completed refunds have status
@@ -904,7 +930,7 @@ ProductID | ProductName
 - Q15's revision code identifies this named price campaign; a later campaign
 	should use a different code.
 
-## Files
+## Project Files
 
 - `schema.sql`: database tables, keys and constraints.
 - `data.sql`: reproducible sample inserts generated by `generate_data.py`.
@@ -912,6 +938,7 @@ ProductID | ProductName
 - `questions/`: standalone SQL scripts for each question.
 - `tests/assignment_checks.sql`: row-count and sample-scenario checks.
 - `ER_Diagram.pdf`: relationship diagram.
+- `docs/ShopSphere_ER_Diagram.png`: ER image embedded above.
 - `explanation.pdf`: normalization, assumptions and query reasoning.
 
 ## Author
