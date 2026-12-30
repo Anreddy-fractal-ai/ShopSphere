@@ -63,6 +63,11 @@ CREATE TABLE Categories (
 
     ParentCategoryID INT NULL,
 
+    CategoryStatus ENUM(
+        'Active',
+        'Inactive'
+    ) NOT NULL DEFAULT 'Active',
+
     CONSTRAINT fk_category_parent
         FOREIGN KEY (ParentCategoryID)
         REFERENCES Categories(CategoryID)
@@ -436,6 +441,10 @@ CREATE TABLE PriceRevisions (
 
     RevisedOn DATE NOT NULL,
 
+    OriginalPrice DECIMAL(12,2) NOT NULL,
+
+    RevisedPrice DECIMAL(12,2) NOT NULL,
+
     PRIMARY KEY (
         ProductID,
         RevisionCode
@@ -444,7 +453,13 @@ CREATE TABLE PriceRevisions (
     CONSTRAINT fk_revision_product
         FOREIGN KEY (ProductID)
         REFERENCES Products(ProductID)
-        ON DELETE RESTRICT
+        ON DELETE RESTRICT,
+
+    CONSTRAINT chk_revision_prices
+        CHECK (
+            OriginalPrice >= 0
+            AND RevisedPrice >= 0
+        )
 
 );
 
