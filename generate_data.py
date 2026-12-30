@@ -73,13 +73,13 @@ add("")
 add("-- Main categories are inserted before their subcategories.")
 
 categories = [
-    (1, "Electronics", None),
-    (2, "Home Appliances", None),
-    (3, "Lifestyle", None),
-    (4, "Computers", 1),
-    (5, "Mobile Accessories", 1),
-    (6, "Kitchen", 2),
-    (7, "Audio", 1)
+    (1, "Electronics", None, "Active"),
+    (2, "Home Appliances", None, "Active"),
+    (3, "Lifestyle", None, "Inactive"),
+    (4, "Computers", 1, "Active"),
+    (5, "Mobile Accessories", 1, "Active"),
+    (6, "Kitchen", 2, "Active"),
+    (7, "Audio", 1, "Active")
 ]
 
 for record in categories:
@@ -349,6 +349,44 @@ for order_id in range(1, 121):
                 "Failed"
             )
         )
+
+
+# These two customers have the same valid purchase total, so I can check
+# how the spending query handles a tie without relying on random data.
+equal_spend_date = starting_date + timedelta(days=300)
+
+for order_id, customer_id in ((121, 29), (122, 30)):
+
+    orders.append(
+        (
+            order_id,
+            customer_id,
+            str(equal_spend_date),
+            "Delivered"
+        )
+    )
+
+    item_id += 1
+    order_items.append(
+        (
+            item_id,
+            order_id,
+            2,
+            1,
+            prices[1]
+        )
+    )
+
+    payment_id += 1
+    payments.append(
+        (
+            payment_id,
+            order_id,
+            str(equal_spend_date),
+            prices[1],
+            "Success"
+        )
+    )
 
 
 # ==========================================================

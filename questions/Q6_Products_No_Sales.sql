@@ -9,9 +9,7 @@ USE shopsphere_db;
 -- but have not been sold through a valid order.
 --
 -- Cancelled orders should not count as sales.
---
--- My Categories table does not have a status column.
--- So I am treating the existing categories as active.
+-- Inactive categories should not appear in this report.
 
 
 SELECT
@@ -48,6 +46,8 @@ WHERE NOT EXISTS (
       AND o.OrderStatus <> 'Cancelled'
 
 )
+
+AND c.CategoryStatus = 'Active'
 
 -- One product may be available in several warehouses.
 -- So I am adding the available quantities together.

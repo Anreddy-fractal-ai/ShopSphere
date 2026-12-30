@@ -35,13 +35,13 @@ INSERT INTO Customers VALUES (29, 'Pavan', 'pavan29@example.com', '2024-01-01', 
 INSERT INTO Customers VALUES (30, 'Sindhu', 'sindhu30@example.com', '2024-01-01', 'Guntur');
 
 -- Main categories are inserted before their subcategories.
-INSERT INTO Categories VALUES (1, 'Electronics', NULL);
-INSERT INTO Categories VALUES (2, 'Home Appliances', NULL);
-INSERT INTO Categories VALUES (3, 'Lifestyle', NULL);
-INSERT INTO Categories VALUES (4, 'Computers', 1);
-INSERT INTO Categories VALUES (5, 'Mobile Accessories', 1);
-INSERT INTO Categories VALUES (6, 'Kitchen', 2);
-INSERT INTO Categories VALUES (7, 'Audio', 1);
+INSERT INTO Categories VALUES (1, 'Electronics', NULL, 'Active');
+INSERT INTO Categories VALUES (2, 'Home Appliances', NULL, 'Active');
+INSERT INTO Categories VALUES (3, 'Lifestyle', NULL, 'Inactive');
+INSERT INTO Categories VALUES (4, 'Computers', 1, 'Active');
+INSERT INTO Categories VALUES (5, 'Mobile Accessories', 1, 'Active');
+INSERT INTO Categories VALUES (6, 'Kitchen', 2, 'Active');
+INSERT INTO Categories VALUES (7, 'Audio', 1, 'Active');
 
 -- Every product is connected to one category.
 INSERT INTO Products VALUES (1, 'Laptop', 4, 55000, 'Active');
@@ -271,6 +271,8 @@ INSERT INTO Orders VALUES (117, 10, '2025-05-30', 'Placed');
 INSERT INTO Orders VALUES (118, 17, '2025-06-04', 'Shipped');
 INSERT INTO Orders VALUES (119, 24, '2025-06-09', 'Cancelled');
 INSERT INTO Orders VALUES (120, 4, '2025-06-14', 'Placed');
+INSERT INTO Orders VALUES (121, 29, '2025-11-01', 'Delivered');
+INSERT INTO Orders VALUES (122, 30, '2025-11-01', 'Delivered');
 
 -- Now I insert the products purchased in each order.
 INSERT INTO OrderItems VALUES (1, 1, 4, 2, 12000);
@@ -553,6 +555,8 @@ INSERT INTO OrderItems VALUES (277, 119, 5, 1, 25000);
 INSERT INTO OrderItems VALUES (278, 120, 1, 1, 55000);
 INSERT INTO OrderItems VALUES (279, 120, 8, 2, 3500);
 INSERT INTO OrderItems VALUES (280, 120, 15, 3, 5500);
+INSERT INTO OrderItems VALUES (281, 121, 2, 1, 800);
+INSERT INTO OrderItems VALUES (282, 122, 2, 1, 800);
 
 -- Payment records are connected to existing orders.
 INSERT INTO Payments VALUES (1, 1, '2025-01-10', 49500, 'Success');
@@ -706,6 +710,8 @@ INSERT INTO Payments VALUES (148, 118, '2025-06-04', 9200, 'Success');
 INSERT INTO Payments VALUES (149, 119, '2025-06-09', 32200, 'Success');
 INSERT INTO Payments VALUES (150, 120, '2025-06-14', 39250.0, 'Success');
 INSERT INTO Payments VALUES (151, 120, '2025-06-15', 39250.0, 'Success');
+INSERT INTO Payments VALUES (152, 121, '2025-11-01', 800, 'Success');
+INSERT INTO Payments VALUES (153, 122, '2025-11-01', 800, 'Success');
 
 -- Return records are connected to existing order items.
 INSERT INTO Returns VALUES (1, 17, 1, '2025-02-21', 'Accepted');
